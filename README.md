@@ -1,52 +1,64 @@
-# SQL Practice — Departments, Salaries & a Little School Database
+# SQL Practice: Employees Analytics & School Database
 
-This is a small SQL file I put together while practicing joins, window functions, and CTEs. It's split into two unrelated halves, so don't be surprised by the jump halfway through — I just kept adding to the same file instead of starting a new one.
+SQL practice project in two independent parts: salary and tenure analysis on the MySQL `employees` sample database, and a small school database built from scratch.
 
-## Part 1 — Digging into the `employees` database
+## Task
 
-This half runs against the classic MySQL `employees` sample database. If you don't have it locally, grab it from [datacharmer/test_db](https://github.com/datacharmer/test_db) — everything below assumes it's already loaded.
+**Part 1: Employees analytics.** Answer business questions about pay and management:
+- How does the average salary change over time and across departments?
+- Which departments are the largest (more than 15,000 current employees)?
+- Who is the longest-serving manager?
+- Who earns the most above their department's average?
+- Who was the second manager in each department's history?
 
-Seven queries, roughly in order of how I wrote them (i.e. from "let's just get an average" to "okay now let's rank managers by tenure"):
+**Part 2: School database.** Design a relational schema for teachers, courses and students, load sample data safely and practice data cleaning (de-duplication).
 
-- **#1** — average salary by year, only before 2005
-- **#2** — average salary per department, right now
-- **#3** — same idea as #2 but broken out year by year
-- **#4** — which departments currently have more than 15,000 people in them
-- **#5** — the manager who's been at the company the longest (used a correlated subquery for this one, could probably be cleaner)
-- **#6** — top 10 people earning the most above their department's average, using two CTEs
-- **#7** — the second manager each department ever had, using `ROW_NUMBER()`
+## Dataset
 
-Nothing fancy — mostly `JOIN` + `GROUP BY`, a couple of window functions, and a subquery I'm still not 100% happy with in #5.
+- **Part 1:** the classic MySQL `employees` sample database ([datacharmer/test_db](https://github.com/datacharmer/test_db)). It is not included in this repo and must be loaded first.
+- **Part 2:** created from scratch in the database `managment` (the typo is kept on purpose, it matches the file):
+  - `teachers`: name, phone
+  - `courses`: name, start date, end date
+  - `students`: name, email, birth date, linked to a teacher and a course via foreign keys
+- Sample data is inserted inside a transaction. It includes 3 deliberate duplicate rows (`Олена Коваленко` x3) for later de-duplication practice.
 
-## Part 2 — A tiny school schema
+## Approach
 
-After the employees stuff, the file switches gears and builds a database called `managment` (yes, I know — typo, decided to leave it, it's what the file is actually named) from scratch.
+- **JOIN + GROUP BY**: average salary by year and by department, department headcount (queries #1 to #4)
+- **HAVING**: filter departments with more than 15,000 people (#4)
+- **Correlated subquery**: the longest-serving manager (#5)
+- **CTEs (two)**: employees earning the most above their department average, top 10 (#6)
+- **Window function `ROW_NUMBER()`**: the second manager of each department (#7)
+- **DDL**: `CREATE DATABASE`, `CREATE TABLE`, primary and foreign keys (Part 2)
+- **Transactions**: sample data inserted in one transaction
+- **`INSERT ... SELECT`**: copying existing students into 3 new rows
 
-Three tables:
+## Insight
 
-- `teachers` — just a name and phone number
-- `courses` — name plus start/end dates
-- `students` — linked to both a teacher and a course, with name, email, and birth date
+- Average salary before 2005: [N], growing from [N] to [N] by year
+- Highest average department salary: [department], [N]; lowest: [department], [N]
+- Departments with more than 15,000 current employees: [list], largest is [department] with [N]
+- Longest-serving manager: [name], since [date] ([N] years)
+- Biggest gap above department average: [name], +[N] ([department])
 
-Then it inserts some sample data — real course names I've actually taken or taught, teacher names, students — wrapped in a transaction. There are also three duplicate rows in there on purpose (`Олена Коваленко` x3), because I wanted something to practice de-duplication queries against later.
+## Files
 
-Last line of the file inserts 3 more students by copying from the existing table, just to test that `INSERT ... SELECT` works the way I expected.
+| File | Description |
+|------|-------------|
+| `[filename].sql` | Part 1: queries #1 to #7 on the `employees` DB. Part 2: school schema, sample data, `INSERT ... SELECT` test |
+| `README.md` | Project description |
 
-## Running it
+## How to run
 
-1. Load the `employees` sample DB first (needed for Part 1 only).
-2. Run the numbered blocks (`#1` through `#7`) one at a time — they're independent of each other.
-3. Everything from `CREATE DATABASE managment;` onward is self-contained, no dependencies. Just run it top to bottom.
+1. Load the `employees` sample database (needed for Part 1 only).
+2. Run blocks `#1` to `#7` one at a time; they are independent.
+3. Everything from `CREATE DATABASE managment;` onward is self-contained, run it top to bottom.
 
-Tested on MySQL 8.0. Should work fine on MariaDB 10.2+ too since it only uses `ROW_NUMBER()` and CTEs, nothing exotic.
+Tested on MySQL 8.0. Should also work on MariaDB 10.2+ (uses only CTEs and `ROW_NUMBER()`).
 
-## Still missing from this repo
+## Possible improvements
 
-Being honest, this file alone isn't quite enough for someone else to clone and run:
-
-- No `.gitignore` yet, so if you add local dumps or `.env` files later, add one before you forget.
-- No license — worth adding if you want people to actually reuse this.
-- The `employees` schema itself isn't in here, only referenced. Should probably include the create-table statements or at least link more prominently to the source, otherwise Part 1 is dead on arrival for anyone without that DB already set up.
-- A quick diagram of how `teachers` / `courses` / `students` connect would save someone the trouble of reading the `FOREIGN KEY` lines to figure it out.
-
-Might get to these eventually, might not — flagging it here so I don't forget either way.
+- Add a `.gitignore` and a license
+- Include the `employees` schema or a more prominent link to it
+- Add an ER diagram for `teachers` / `courses` / `students`
+- Simplify the correlated subquery in #5
